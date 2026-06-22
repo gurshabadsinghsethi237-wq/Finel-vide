@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finel AI · Render Detail</title>
+<style>
+  :root{
+    --bg:#f5f7fa;
+    --sidebar:#10182a;
+    --sidebar-2:#0b1120;
+    --card:#ffffff;
+    --navy:#1a2233;
+    --ink:#4b5667;
+    --muted:#8a96a8;
+    --line:#e6eaf0;
+    --orange:#f97316;
+    --orange-ink:#ea6a05;
+    --blue:#2196f3;
+    --teal:#0ea5b7;
+    --green:#16a34a;
+    --green-soft:#e7f6ec;
+    --red:#dc2626;
+    --red-soft:#fdeaea;
+    --amber:#b45309;
+    --amber-soft:#fef3e2;
+    --console:#0c1424;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--navy);
+    display:flex;min-height:100vh;-webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+  /* ---------------- Sidebar ---------------- */
+  .sidebar{
+    width:230px;flex-shrink:0;background:var(--sidebar);color:#cdd6e4;
+    display:flex;flex-direction:column;padding:20px 14px;gap:6px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
+  .brand .logo{
+    width:30px;height:30px;border-radius:9px;flex-shrink:0;
+    background:linear-gradient(135deg,var(--orange),#fb923c);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;
+  }
+  .brand b{color:#fff;font-size:15px;display:block;line-height:1.1}
+  .brand span{font-size:11px;color:#7e8aa0}
+  .navlabel{font-size:10px;letter-spacing:.14em;color:#5e6a82;text-transform:uppercase;padding:14px 10px 6px}
+  .nav{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:10px;font-size:14px;color:#aeb9cc;cursor:pointer}
+  .nav:hover{background:rgba(255,255,255,.05);color:#e6ecf5}
+  .nav.active{background:rgba(255,255,255,.09);color:#fff;font-weight:600}
+  .nav .ic{width:16px;text-align:center;opacity:.9}
+  .nav .badge{margin-left:auto;background:var(--orange);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px}
+  .user{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 8px;border-top:1px solid rgba(255,255,255,.07)}
+  .user .av{width:30px;height:30px;border-radius:8px;background:#22304d;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#cfe}
+  .user b{color:#fff;font-size:13px;display:block}
+  .user span{font-size:11px;color:#7e8aa0}
+
+  /* ---------------- Main ---------------- */
+  .main{flex:1;min-width:0;padding:22px 30px 60px;overflow-y:auto}
+  .crumbs{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:14px}
+  .crumbs a{color:var(--muted);text-decoration:none;cursor:pointer}
+  .crumbs a:hover{color:var(--navy)}
+  .crumbs .sep{opacity:.5}
+
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+  .tab{
+    display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);
+    border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer;color:var(--ink);
+  }
+  .tab:hover{border-color:#cdd6e4}
+  .tab.active{border-color:var(--navy);background:var(--navy);color:#fff}
+  .tab .dot{width:7px;height:7px;border-radius:50%}
+  .dot.rendering{background:var(--blue)}
+  .dot.ready{background:var(--green)}
+  .dot.failed{background:var(--red)}
+
+  .layout{display:grid;grid-template-columns:1fr 360px;gap:22px;align-items:start}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:0 1px 2px rgba(26,34,51,.04),0 14px 34px -22px rgba(26,34,51,.22)}
+  .card .pad{padding:20px}
+
+  /* title row */
+  .titlerow{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}
+  .titlerow h1{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .titlerow .sub{font-size:13px;color:var(--muted);margin-top:4px}
+  .status{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;
+    padding:6px 11px;border-radius:999px;white-space:nowrap}
+  .status.rendering{background:#e8f2fe;color:#1366b8}
+  .status.ready{background:var(--green-soft);color:#157a3a}
+  .status.failed{background:var(--red-soft);color:#b91c1c}
+  .status .pulse{width:8px;height:8px;border-radius:50%;background:currentColor}
+  .status.rendering .pulse{animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+  /* preview */
+  .preview{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;color:#fff;text-align:center}
+  .preview.g-blue{background:linear-gradient(135deg,#1a91ff,#2196f3 60%,#0ea5b7)}
+  .preview.g-orange{background:linear-gradient(135deg,#fb923c,#f97316 60%,#ea6a05)}
+  .preview.g-purple{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+  .preview .play{width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.92);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s}
+  .preview .play:hover{transform:scale(1.06)}
+  .preview .play::after{content:"";border-style:solid;border-width:11px 0 11px 18px;
+    border-color:transparent transparent transparent var(--navy);margin-left:4px}
+  .preview .dur{position:absolute;right:12px;bottom:12px;background:rgba(8,14,26,.72);
+    font-size:12px;font-weight:600;padding:3px 9px;border-radius:7px}
+  .preview .scanning{position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:14px;background:rgba(10,18,32,.28)}
+  .preview .ring{width:46px;height:46px;border-radius:50%;border:3px solid rgba(255,255,255,.35);
+    border-top-color:#fff;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .preview .scanlabel{font-size:13px;font-weight:600;opacity:.95}
+  .preview .failwrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .preview .failwrap .x{font-size:30px}
+
+  /* progress bar */
+  .pbar{height:7px;background:#eef2f7;border-radius:999px;overflow:hidden;margin-top:16px}
+  .pbar > span{display:block;height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,var(--blue),var(--teal));transition:width .5s ease}
+  .pmeta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:7px}
+
+  /* scenes */
+  .seclabel{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+    font-weight:700;margin:24px 0 12px}
+  .scenes{display:flex;flex-direction:column;gap:8px}
+  .scene{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid var(--line);
+    border-radius:11px;font-size:13.5px}
+  .scene .num{width:24px;height:24px;border-radius:7px;flex-shrink:0;display:flex;
+    align-items:center;justify-content:center;font-size:12px;font-weight:700;
+    background:#eef2f7;color:var(--muted)}
+  .scene .nm{font-weight:600}
+  .scene .hint{color:var(--muted);font-size:12px;margin-left:auto}
+  .scene.done{border-color:#d7ecdd;background:#f4fbf6}
+  .scene.done .num{background:var(--green);color:#fff}
+  .scene.active{border-color:#bcdcfb;background:#f1f8ff}
+  .scene.active .num{background:var(--blue);color:#fff}
+  .scene.active .hint{color:#1366b8;font-weight:600}
+
+  /* metadata */
+  .meta{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);
+    border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:24px}
+  .meta .cell{background:#fff;padding:13px 15px}
+  .meta .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .meta .v{font-size:14px;font-weight:600;margin-top:3px}
+  .meta .v.live{display:inline-flex;align-items:center;gap:6px}
+  .meta .v.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}
+
+  /* aside console */
+  .console{background:var(--console);border-radius:var(--radius);overflow:hidden;
+    border:1px solid #1c2740}
+  .console .head{display:flex;align-items:center;gap:9px;padding:13px 16px;border-bottom:1px solid #1b2540}
+  .console .head .live{width:8px;height:8px;border-radius:50%;background:var(--green)}
+  .console.idle .head .live{background:#46506a}
+  .console .head b{color:#e7edf7;font-size:13px;font-weight:600}
+  .console .head .clock{margin-left:auto;font-size:11px;color:#5d6a85}
+  .logbody{height:300px;overflow-y:auto;padding:12px 16px;font-size:12px;line-height:1.85;color:#9fb0cc}
+  .logbody .ln{display:flex;gap:10px;opacity:0;transform:translateY(3px);animation:fadein .25s forwards}
+  @keyframes fadein{to{opacity:1;transform:none}}
+  .logbody .ts{color:#56688c;flex-shrink:0}
+  .logbody .msg{color:#b9c7de}
+  .logbody .msg.ok{color:#7fd6a0}
+  .logbody .msg.warn{color:#f0b86b}
+  .logbody .msg.err{color:#f08a8a}
+  .logbody .cursor{color:#7fd6a0;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  /* actions */
+  .actions{margin-top:18px}
+  .actions .pad{padding:16px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+    padding:11px 14px;border-radius:11px;font-size:14px;font-weight:600;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:var(--navy);margin-bottom:9px}
+  .btn:last-child{margin-bottom:0}
+  .btn:hover{border-color:#cdd6e4}
+  .btn.primary{background:var(--orange);border-color:var(--orange);color:#fff}
+  .btn.primary:hover{background:var(--orange-ink);border-color:var(--orange-ink)}
+  .btn.danger{color:var(--red);border-color:#f4cdcd}
+  .btn.danger:hover{background:var(--red-soft)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .acttitle{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+    font-weight:700;padding:4px 4px 12px}
+
+  .errnote{display:flex;gap:9px;align-items:flex-start;background:var(--red-soft);
+    border:1px solid #f4cdcd;border-radius:11px;padding:12px 14px;font-size:13px;
+    color:#9b1c1c;margin-bottom:14px}
+  .errnote .x{font-weight:800}
+
+  /* toast */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;
+    font-weight:500;opacity:0;pointer-events:none;transition:all .3s;z-index:50;
+    box-shadow:0 16px 40px -12px rgba(0,0,0,.4)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media(prefers-reduced-motion:reduce){
+    *{animation-duration:.001s!important}
+    .status.rendering .pulse{animation:none}
+  }
+</style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">F</div>
+      <div><b>Finel AI</b><span>Video Studio</span></div>
+    </div>
+    <div class="navlabel">Studio</div>
+    <div class="nav"><span class="ic">✎</span> Launchpad</div>
+    <div class="nav active"><span class="ic">▦</span> Library <span class="badge">3</span></div>
+    <div class="nav"><span class="ic">▤</span> Templates</div>
+    <div class="navlabel">Insights</div>
+    <div class="nav"><span class="ic">↗</span> Trends</div>
+    <div class="nav"><span class="ic">›_</span> Render logs</div>
+    <div class="nav"><span class="ic">⚙</span> Settings</div>
+    <div class="user">
+      <div class="av">GS</div>
+      <div><b>Gurshabad</b><span>Agent · Finel AI</span></div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="crumbs">
+      <a onclick="toast('Back to Launchpad')">Launchpad</a>
+      <span class="sep">/</span>
+      <a onclick="toast('Opening Library')">Library</a>
+      <span class="sep">/</span>
+      <span id="crumbTitle" style="color:var(--navy);font-weight:600"></span>
+    </div>
+
+    <!-- render switcher -->
+    <div class="tabs" id="tabs"></div>
+
+    <div class="layout">
+      <!-- MAIN COLUMN -->
+      <section>
+        <div class="card">
+          <div class="pad">
+            <div class="titlerow">
+              <div style="flex:1">
+                <h1 id="rTitle"></h1>
+                <div class="sub" id="rSub"></div>
+              </div>
+              <span class="status" id="rStatus"></span>
+            </div>
+
+            <div class="preview" id="rPreview"></div>
+
+            <div id="progressWrap">
+              <div class="pbar"><span id="pbarFill"></span></div>
+              <div class="pmeta"><span id="pPct">0%</span><span id="pScene"></span></div>
+            </div>
+
+            <div class="seclabel">Scene breakdown</div>
+            <div class="scenes" id="rScenes"></div>
+
+            <div class="meta" id="rMeta"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ASIDE -->
+      <aside>
+        <div class="console idle" id="console">
+          <div class="head">
+            <span class="live"></span>
+            <b id="consoleTitle">Pipeline log</b>
+            <span class="clock" id="consoleClock"></span>
+          </div>
+          <div class="logbody" id="logBody"></div>
+        </div>
+
+        <div class="card actions">
+          <div class="pad">
+            <div class="acttitle">Actions</div>
+            <div id="errSlot"></div>
+            <div id="actBtns"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+// ---------- Backend-shaped render model ----------
+const SCENES = [
+  {nm:"Intro / hook",        hint:"brand open"},
+  {nm:"Live rate snapshot",  hint:"Finel API"},
+  {nm:"The breakdown",       hint:"itemized"},
+  {nm:"Side-by-side",        hint:"comparison"},
+  {nm:"Key takeaway",        hint:"summary"},
+  {nm:"Call to action",      hint:"book a call"},
+];
+
+// Log script mirrors the dashboard's real pipeline vocabulary
+function pipeline(template){
+  return [
+    {m:`Queued · ${template}`},
+    {m:"Fetching live rate data from Finel API…"},
+    {m:"Generating script from template…"},
+    {m:"Synthesizing voiceover (en-CA)…"},
+    {m:"Rendering scene 1 / 6…"},
+    {m:"Rendering scene 2 / 6…"},
+    {m:"Rendering scene 3 / 6…"},
+    {m:"Rendering scene 4 / 6…"},
+    {m:"Rendering scene 5 / 6…"},
+    {m:"Rendering scene 6 / 6…"},
+    {m:"Compositing brand overlays…"},
+    {m:"Encoding & finalizing (1080p)…"},
+    {m:"Render complete · saved to Library", k:"ok"},
+  ];
+}
+
+const RENDERS = {
+  varfix:{
+    id:"varfix", title:"Variable vs fixed mortgages for 2026 buyers",
+    template:"Rate Comparison", tool:"Rate Comparison", length:"60s", voice:"en-CA",
+    grad:"g-blue", status:"rendering", dur:"—",
+    rate:"Live · 14:02 today",
+  },
+  closing:{
+    id:"closing", title:"Closing Cost Estimator — 60s explainer",
+    template:"Closing Cost Explainer", tool:"Closing Cost Explainer", length:"60s", voice:"en-CA",
+    grad:"g-orange", status:"ready", dur:"1:04",
+    rate:"Live · 2h ago",
+  },
+  refi:{
+    id:"refi", title:"Refinance break-even walkthrough",
+    template:"Refinance Promo", tool:"Refinance Promo", length:"45s", voice:"en-CA",
+    grad:"g-purple", status:"failed", dur:"0:00",
+    rate:"Live · yesterday",
+    error:"Live rate fetch timed out — Finel API returned no data for the selected term. Retry to re-pull and re-render.",
+  },
+};
+
+let current = "varfix";
+let timer = null;
+let logIndex = 0;
+let doneScenes = 0;
+
+const $ = id => document.getElementById(id);
+
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove("show"),1900);
+}
+
+function now(){
+  const d = new Date();
+  return d.toTimeString().slice(0,8);
+}
+
+function buildTabs(){
+  const tabs = $("tabs");
+  tabs.innerHTML = "";
+  Object.values(RENDERS).forEach(r=>{
+    const el = document.createElement("div");
+    el.className = "tab" + (r.id===current?" active":"");
+    el.innerHTML = `<span class="dot ${r.status}"></span>${r.title.slice(0,34)}${r.title.length>34?"…":""}`;
+    el.onclick = ()=>select(r.id);
+    tabs.appendChild(el);
+  });
+}
+
+function statusLabel(s){
+  return s==="rendering" ? "Rendering"
+       : s==="ready"     ? "Ready"
+       : "Failed";
+}
+
+function renderPreview(r){
+  const p = $("rPreview");
+  p.className = "preview " + r.grad;
+  if(r.status==="ready"){
+    p.innerHTML = `<div class="play" onclick="toast('Playing preview…')"></div><span class="dur">${r.dur}</span>`;
+  } else if(r.status==="rendering"){
+    p.innerHTML = `<div class="scanning"><div class="ring"></div><div class="scanlabel" id="scanLabel">Rendering…</div></div>`;
+  } else {
+    p.innerHTML = `<div class="scanning"><div class="failwrap"><div class="x">⚠</div><div class="scanlabel">Render failed</div></div></div>`;
+  }
+}
+
+function renderScenes(r){
+  const wrap = $("rScenes"); wrap.innerHTML = "";
+  SCENES.forEach((s,i)=>{
+    let cls = "scene", hint = s.hint;
+    if(r.status==="ready"){ cls+=" done"; }
+    else if(r.status==="rendering"){
+      if(i < doneScenes){ cls+=" done"; }
+      else if(i === doneScenes){ cls+=" active"; hint="rendering…"; }
+    }
+    const num = (r.status==="ready" || (r.status==="rendering" && i<doneScenes)) ? "✓" : (i+1);
+    const el = document.createElement("div");
+    el.className = cls;
+    el.innerHTML = `<span class="num">${num}</span><span class="nm">${s.nm}</span><span class="hint">${hint}</span>`;
+    wrap.appendChild(el);
+  });
+}
+
+function renderMeta(r){
+  $("rMeta").innerHTML = `
+    <div class="cell"><div class="k">Tool / template</div><div class="v">${r.tool}</div></div>
+    <div class="cell"><div class="k">Length</div><div class="v">${r.length}</div></div>
+    <div class="cell"><div class="k">Voice</div><div class="v">${r.voice}</div></div>
+    <div class="cell"><div class="k">Live data</div><div class="v live">${r.rate}</div></div>`;
+}
+
+function renderActions(r){
+  const slot = $("errSlot"); const btns = $("actBtns");
+  slot.innerHTML = "";
+  let html = "";
+  if(r.status==="ready"){
+    html = `
+      <button class="btn primary" onclick="toast('Published to Library ✓')">Publish to Library</button>
+      <button class="btn" onclick="toast('Downloading MP4 (1080p)…')">Download MP4</button>
+      <button class="btn" onclick="duplicate()">Duplicate &amp; edit angle</button>`;
+  } else if(r.status==="rendering"){
+    html = `
+      <button class="btn primary" disabled>Publish to Library</button>
+      <button class="btn" disabled>Download MP4</button>
+      <button class="btn danger" onclick="cancelRender()">Cancel render</button>`;
+  } else {
+    slot.innerHTML = `<div class="errnote"><span class="x">⚠</span><span>${r.error}</span></div>`;
+    html = `
+      <button class="btn primary" onclick="retry()">↻ Retry render</button>
+      <button class="btn" onclick="duplicate()">Duplicate &amp; edit angle</button>
+      <button class="btn danger" onclick="toast('Removed from Library')">Delete render</button>`;
+  }
+  btns.innerHTML = html;
+}
+
+function appendLog(msg,kind){
+  const body = $("logBody");
+  const ln = document.createElement("div");
+  ln.className = "ln";
+  ln.innerHTML = `<span class="ts">${now()}</span><span class="msg ${kind||""}">${msg}</span>`;
+  body.appendChild(ln);
+  body.scrollTop = body.scrollHeight;
+}
+
+function seedLogForReady(r){
+  $("logBody").innerHTML = "";
+  pipeline(r.template).forEach(s=>{
+    appendLog(s.m, s.k);
+  });
+}
+
+function seedLogForFailed(r){
+  $("logBody").innerHTML = "";
+  ["Queued · "+r.template,"Fetching live rate data from Finel API…"].forEach(m=>appendLog(m));
+  appendLog("Timed out after 30s — no rate data returned.", "err");
+  appendLog("Render aborted.", "warn");
+}
+
+function stopTimer(){ if(timer){clearInterval(timer);timer=null;} }
+
+function startStreaming(r){
+  const seq = pipeline(r.template);
+  logIndex = 0; doneScenes = 0;
+  $("logBody").innerHTML = "";
+  $("console").classList.remove("idle");
+  $("consoleTitle").textContent = "Rendering · live";
+  stopTimer();
+  timer = setInterval(()=>{
+    if(logIndex >= seq.length){
+      stopTimer();
+      r.status = "ready";
+      r.dur = ({varfix:"0:58",refi:"0:46"})[r.id] || "1:00";
+      $("console").classList.add("idle");
+      $("consoleTitle").textContent = "Pipeline log";
+      paint();
+      toast("Render complete ✓");
+      return;
+    }
+    const step = seq[logIndex];
+    appendLog(step.m, step.k);
+    // advance scene counter as scenes render
+    const sm = step.m.match(/Rendering scene (\d) \/ 6/);
+    if(sm){ doneScenes = parseInt(sm[1],10); renderScenes(r); }
+    if(step.m.startsWith("Compositing")){ doneScenes = 6; renderScenes(r); }
+    // progress
+    const pct = Math.round(((logIndex+1)/seq.length)*100);
+    $("pbarFill").style.width = pct+"%";
+    $("pPct").textContent = pct+"%";
+    const lbl = $("scanLabel"); if(lbl) lbl.textContent = step.m.replace("…","");
+    logIndex++;
+  }, 850);
+}
+
+function paint(){
+  const r = RENDERS[current];
+  $("crumbTitle").textContent = r.title;
+  $("rTitle").textContent = r.title;
+  $("rSub").textContent = `${r.tool} · ${r.length} · voice ${r.voice}`;
+  const st = $("rStatus");
+  st.className = "status " + r.status;
+  st.innerHTML = `<span class="pulse"></span>${statusLabel(r.status)}`;
+  $("consoleClock").textContent = now();
+
+  // progress visibility
+  $("progressWrap").style.display = (r.status==="ready") ? "none" : "block";
+  if(r.status==="ready"){ /* hidden */ }
+  else if(r.status==="failed"){ $("pbarFill").style.width="0%"; $("pPct").textContent="0%"; $("pScene").textContent="aborted"; }
+
+  renderPreview(r);
+  renderScenes(r);
+  renderMeta(r);
+  renderActions(r);
+  buildTabs();
+}
+
+function select(id){
+  stopTimer();
+  $("console").classList.add("idle");
+  $("consoleTitle").textContent = "Pipeline log";
+  current = id;
+  const r = RENDERS[id];
+  paint();
+  if(r.status==="rendering"){ startStreaming(r); }
+  else if(r.status==="ready"){ seedLogForReady(r); }
+  else { seedLogForFailed(r); }
+}
+
+function retry(){
+  const r = RENDERS[current];
+  r.status = "rendering"; r.error = null;
+  toast("Re-pulling live data & re-rendering…");
+  paint();
+  startStreaming(r);
+}
+function cancelRender(){
+  const r = RENDERS[current];
+  stopTimer();
+  r.status = "failed";
+  r.error = "Render cancelled by user. Retry to start over.";
+  $("console").classList.add("idle");
+  $("consoleTitle").textContent = "Pipeline log";
+  toast("Render cancelled");
+  paint();
+  seedLogForFailed(r);
+}
+function duplicate(){ toast("Opening Launchpad with this angle pre-filled…"); }
+
+// init
+select("varfix");
+setInterval(()=>{ $("consoleClock").textContent = now(); }, 1000);
+</script>
+</body>
+</html>
